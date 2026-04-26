@@ -1,0 +1,80 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String         @id @default(cuid())
+  name          String
+  email         String         @unique
+  password      String
+  avatarUrl     String         @default("")
+  walletBalance Float          @default(0)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  favoriteTeams FavoriteTeam[]
+  tickets       Ticket[]
+}
+
+model FavoriteTeam {
+  id     String @id @default(cuid())
+  userId String
+  team   String
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, team])
+}
+
+model Event {
+  id          String        @id @default(cuid())
+  sportType   String
+  teamA       String
+  teamB       String
+  dateTime    DateTime
+  stadiumName String
+  city        String
+  basePrice   Float
+  seats       StadiumSeat[]
+  tickets     Ticket[]
+}
+
+model StadiumSeat {
+  id           String @id @default(cuid())
+  eventId      String
+  seatNumber   Int
+  row          Int
+  column       Int
+  section      String
+  availability String @default("available")
+
+  event  Event   @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  ticket Ticket?
+
+  @@unique([eventId, seatNumber])
+}
+
+model Ticket {
+  id         String   @id @default(cuid())
+  userId     String
+  eventId    String
+  seatId     String   @unique
+  matchName  String
+  stadium    String
+  section    String
+  seatLabel  String
+  seatNumber Int
+  pricePaid  Float
+  city       String
+  sportType  String
+  dateTime   DateTime
+  createdAt  DateTime @default(now())
+
+  user  User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  event Event       @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  seat  StadiumSeat @relation(fields: [seatId], references: [id], onDelete: Cascade)
+}
